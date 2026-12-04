@@ -1429,7 +1429,11 @@ async function saveEntry(){
     else toast(`Saved ${j.lines} line${j.lines>1?'s':''} to the Google Sheet`);
     const keep={type:D.type,date:D.date,mode:D.mode};S.draft=Object.assign(newDraft(),keep);if(isDC)S.draft.dc.entity=C.entity;
     S.saving=false;await loadApp();
-    if(isDC&&j.id)printDC(j.id);
+    if(isDC&&j.id){
+      // the challan details live in extra sheet columns; if they did not come back, the sheet's script is too old to store them
+      const saved=(S.files.App?S.files.App.rows:[]).find(r=>r.id===j.id);
+      if(saved&&!(saved.x&&saved.x[DCX.no]))openDlg('Challan details were not saved',`<div class="panel"><div class="alert"><span class="pill crit">Not saved</span><div><div class="t">The stock entry was saved, but the DC no., customer, vehicle and transporter details were not.</div><p>The Google Sheet is running an old copy of the script. Ask the admin to paste the latest script (version ${'3'}) and deploy it as a new version, then edit this challan and fill the details again.</p></div></div></div>`);
+      else printDC(j.id)}
   }catch(e){S.saving=false;fail(e.code===503?'The Google Sheet connection is not set up yet.':'Not saved: '+e.message)}
 }
 function startEdit(id){
