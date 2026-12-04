@@ -131,6 +131,12 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, token: makeToken(u, days), user: { username: u.username, name: u.name || u.username, role: u.role } });
     }
 
+    // status check without signing in: only says which script version the Google Sheet is running
+    if (req.method === 'GET' && /[?&]check=script\b/.test(req.url || '')) {
+      const j = await sheet(url, secret, { action: 'users' });
+      return send(200, { ok: !!j.ok && !tooOld(j), sheetConnected: !!j.ok || j.error !== 'unauthorised', scriptVersion: j.version || null, needed: NEED_SCRIPT,
+        message: !j.ok && j.error === 'unauthorised' ? 'The SECRET in the script does not match SHEET_SECRET in Vercel.' : tooOld(j) ? 'The sheet is running an old copy of the script.' : 'The sheet is running the right script.' });
+    }
     const me = readToken(req);
     if (!me) return send(401, { ok: false, error: 'signed-out' });
     const admin = me.r === ADMIN;
