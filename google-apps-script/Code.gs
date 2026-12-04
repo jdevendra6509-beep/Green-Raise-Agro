@@ -6,6 +6,8 @@
  * Only the dashboard's server (/api/entries) knows SECRET; browsers never see it.
  */
 const SECRET = 'PASTE_SHEET_SECRET_HERE';
+// The website checks this number. Raise it (and NEED_SCRIPT in api/entries.js) when the script changes.
+const SCRIPT_VERSION = 3;
 const SHEET = 'Entries';
 const HEAD = ['Entry ID', 'Date', 'Type', 'Item', 'Qty', 'Party', 'Bill No', 'Narration', 'Entered By', 'Created At', 'Status', 'Counted Stock'];
 const TYPES = { IN: 'Inward', OUT: 'Outward', ADJ: 'Adjustment' };
@@ -51,7 +53,7 @@ function doPost(e) {
   return handle_(body);
 }
 
-function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function out_(o) { o.version = SCRIPT_VERSION; return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();

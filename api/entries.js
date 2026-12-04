@@ -104,7 +104,9 @@ async function sheet(url, secret, payload) {
   const text = await r.text();
   try { return JSON.parse(text); } catch (e) { const err = new Error('The Google Sheet did not answer properly. Check the Apps Script deployment.'); err.bad = true; throw err; }
 }
-const OLD_SCRIPT = 'The Google Sheet script is out of date. Paste the latest google-apps-script/Code.gs into Extensions → Apps Script and deploy a new version.';
+const NEED_SCRIPT = 3; // SCRIPT_VERSION in google-apps-script/Code.gs
+const oldScript = j => `The Google Sheet is running an old copy of the script (${j && j.version ? 'version ' + j.version : 'no version number'}); this site needs version ${NEED_SCRIPT}. In the sheet open Extensions → Apps Script, replace all the code with the latest Code.gs, save, then Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy.`;
+const tooOld = j => !j || !(j.version >= NEED_SCRIPT);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -121,7 +123,7 @@ module.exports = async (req, res) => {
       if (!name || !pw) return send(400, { ok: false, error: 'Enter your username and password.' });
       const j = await sheet(url, secret, { action: 'users' });
       if (!j.ok) return send(502, j);
-      if (!Array.isArray(j.users)) return send(502, { ok: false, error: OLD_SCRIPT });
+      if (tooOld(j) || !Array.isArray(j.users)) return send(502, { ok: false, error: oldScript(j) });
       const u = j.users.find(x => String(x.username).toLowerCase() === name);
       const good = u && /^active$/i.test(u.status) && ROLES.includes(u.role) && checkPassword(pw, u.hash);
       if (!good) { await sleep(700); return send(401, { ok: false, error: 'login-failed' }); }
@@ -153,7 +155,7 @@ module.exports = async (req, res) => {
         const err = pwProblem(body.newPassword);
         if (err) return send(400, { ok: false, error: err });
         const j = await sheet(url, secret, { action: 'users' });
-        if (!Array.isArray(j.users)) return send(502, { ok: false, error: OLD_SCRIPT });
+        if (tooOld(j) || !Array.isArray(j.users)) return send(502, { ok: false, error: oldScript(j) });
         const u = j.users.find(x => String(x.username).toLowerCase() === me.u.toLowerCase());
         if (!u || !checkPassword(String(body.oldPassword || ''), u.hash)) { await sleep(700); return send(400, { ok: false, error: 'Your current password is not right.' }); }
         payload = { action: 'userSave', user: { username: u.username, hash: hashPassword(body.newPassword) } };
@@ -202,7 +204,7 @@ module.exports = async (req, res) => {
     if (!j.ok && j.error === 'signed-out') return send(401, j);
     if (!j.ok) return send(502, j);
     if (payload.action === 'list') {
-      if (!Array.isArray(j.users)) return send(502, { ok: false, error: OLD_SCRIPT });
+      if (tooOld(j) || !Array.isArray(j.users)) return send(502, { ok: false, error: oldScript(j) });
       j.me = { username: me.u, name: me.n, role: me.r };
       if (!admin) { delete j.docs; delete j.users; } // company details stay: they print on delivery challans
     }
