@@ -14,9 +14,19 @@ function challanOf(id){
   return {id,date:r0.date,party:r0.party,no:g('no'),entity:g('entity'),address:g('address'),mobile:g('mobile'),email:g('email'),ref:g('ref'),
     vehicle:g('vehicle'),transporter:g('transporter'),rate:g('rate'),charges:g('charges'),note:r0.narration||'',lines};
 }
+// Header of the challan: the entity it is dispatched from (Masters → Entities). Blank address, phone, email or
+// website fall back to Settings → Company details; GSTIN never does, because each entity has its own.
+function headerFor(entity){
+  const co=S.company||{},coName=cleanName(co['Company Name']||'Green Raise Agro Pvt Ltd');
+  const r=entity?mrows('Entities').find(x=>cleanName(x['Entity Name']).toUpperCase()===cleanName(entity).toUpperCase()):null;
+  const main=!entity||cleanName(entity).toUpperCase()===coName.toUpperCase();
+  const g=re=>r?pick(r,re):'';
+  const coAddr=[co.Address,co.City].filter(Boolean).join(', ').replace(/\n/g,', ');
+  return {main,name:main?coName:cleanName(entity),addr:(g(/^address/i)||coAddr).replace(/\n/g,', '),Phone:g(/^(phone|mobile)/i)||co.Phone||'',
+    Email:g(/^e-?mail/i)||co.Email||'',Website:g(/^website|^web$/i)||co.Website||'',GSTIN:g(/gstin/i)||(main?co.GSTIN||'':'')};
+}
 function pageHTML(c,copy){
-  const co=S.company||{},name=(co['Company Name']||'Green Raise Agro Pvt Ltd').toUpperCase().replace(/\bPVT\b\.?\s*LTD\b\.?/,'PVT. LTD.');
-  const addr=[co.Address,co.City].filter(Boolean).join(', ').replace(/\n/g,', ');
+  const H=headerFor(c.entity),name=H.name.toUpperCase().replace(/\bPVT\b\.?\s*LTD\b\.?/,'PVT. LTD.'),co=H,addr=H.addr,reg=H.main?'<sup>®</sup>':'';
   const T=dcTotals(c.lines.map(l=>({item:l.item,qty:String(l.qty),unit:l.unit,pack:l.pack,total:l.total})));
   const body=c.lines.map((l,i)=>`<tr><td class="c">${i+1}</td><td>${e(l.item)}</td><td class="c">${e(l.hsn)}</td><td class="c">${e(l.pack)}</td><td class="c">${e(trimNum(+l.qty))}${l.unit?' '+e(l.unit):''}</td><td class="c">${e(l.total)}</td></tr>`);
   body.push(`<tr class="tot"><td></td><td class="r"><b>Total</b></td><td></td><td></td><td class="c"><b>${e(T.qty)}</b></td><td class="c"><b>${e(T.total)}</b></td></tr>`);
@@ -26,8 +36,8 @@ function pageHTML(c,copy){
   return `<div class="dcp">
   <div class="dc-copy">${e(copy)}</div>
   <header class="dc-hd">
-    <div class="dc-logo"><img src="img/logo.jpg" alt=""><span>GREEN RAISE<br>AGRO PVT LTD</span></div>
-    <div class="dc-co"><div class="dc-name">${e(name)}<sup>®</sup></div>
+    <div class="dc-logo"><img src="img/logo.jpg" alt=""><span>${H.main?'GREEN RAISE<br>AGRO PVT LTD':e(H.name)}</span></div>
+    <div class="dc-co"><div class="dc-name${name.length>30?' long':''}">${e(name)}${reg}</div>
       <div class="dc-info">${addr?`<span>${ic(pin)} Address: ${e(addr)}</span>`:''}${co.Phone?`<span>${ic(ph)} ${e(co.Phone)}</span>`:''}</div>
       <div class="dc-info">${co.Email?`<span>${ic(ml)} ${e(co.Email)}</span>`:''}${co.Website?`<span>${ic(wb)} ${e(co.Website)}</span>`:''}${co.GSTIN?`<span>GSTIN: ${e(co.GSTIN)}</span>`:''}</div></div>
   </header>
@@ -45,8 +55,8 @@ function pageHTML(c,copy){
       <tr><td colspan="6" class="l">Transporter : <b>${e(c.transporter)}</b></td></tr>
       <tr><td colspan="6" class="l"><span class="tc">Transporter Charges: <b>${e(c.rate?money(c.rate):'')}</b></span><span class="tc">/MT Total : <b>${e(c.charges?money(c.charges):'')}</b></span></td></tr>
     </tfoot></table></div>
-  ${c.entity||c.note?`<div class="dc-meta">${c.entity?`Dispatch from: ${e(c.entity)}`:''}${c.entity&&c.note?' · ':''}${c.note?`Note: ${e(c.note)}`:''}</div>`:''}
-  <div class="dc-sg"><span class="mr">वरील प्रमाणे माल तपासून घेतला.</span><span class="for">For ${e(name)}<sup>®</sup></span></div>
+  ${c.note?`<div class="dc-meta">Note: ${e(c.note)}</div>`:''}
+  <div class="dc-sg"><span class="mr">वरील प्रमाणे माल तपासून घेतला.</span><span class="for">For ${e(name)}${reg}</span></div>
   <div class="dc-sg low"><span>Receiver Sign.</span><span>Authorised Sign.</span></div>
 </div>`;
 }
@@ -79,6 +89,7 @@ const st=document.createElement('style');st.textContent=`
 .dcp .dc-logo span{font:700 7px/1.1 Georgia,'Times New Roman',serif;color:var(--g);text-align:center;letter-spacing:.03em}
 .dcp .dc-co{flex:1;min-width:0}
 .dcp .dc-name{font:700 26px/1.05 Georgia,'Times New Roman',serif;color:var(--g);letter-spacing:.02em;white-space:nowrap}
+.dcp .dc-name.long{font-size:21px;white-space:normal}
 .dcp .dc-name sup,.dcp .for sup{font-size:.45em;vertical-align:top}
 .dcp .dc-info{display:flex;flex-wrap:wrap;gap:1mm 5mm;font-size:9.5px;color:#333;margin-top:1.4mm}
 .dcp .dc-info span{display:inline-flex;align-items:center;gap:1.2mm}

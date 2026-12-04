@@ -17,7 +17,7 @@ const MASTERS = {
   Customers: ['ID', 'Customer Name', 'Contact Person', 'Phone', 'Email', 'GSTIN', 'Address', 'City', 'Credit Days', 'Notes'],
   Vendors: ['ID', 'Vendor Name', 'Contact Person', 'Phone', 'Email', 'GSTIN', 'Address', 'City', 'Lead Time (days)', 'Notes'],
   // where goods are dispatched from; recorded on delivery challans, does not change stock
-  Entities: ['ID', 'Entity Name', 'Address', 'GSTIN', 'Phone', 'Notes']
+  Entities: ['ID', 'Entity Name', 'Address', 'GSTIN', 'Phone', 'Notes', 'Email', 'Website']
 };
 // Entries can carry extra details (delivery challan no., vehicle, packing…). Each becomes its own column after HEAD,
 // added automatically the first time it is used, so new fields never need a script change.
