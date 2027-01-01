@@ -151,7 +151,9 @@ module.exports = async (req, res) => {
         const err = checkEntry(body.entry);
         if (err) return send(400, { ok: false, error: err });
         const en = body.entry;
-        if (!admin && en.type === 'ADJ') return deny();
+        // Warehouse Managers may not adjust stock, except a manufacturing entry: raw materials out and finished goods in, together
+        const isMfg = en.extra && en.extra['Entry Kind'] === 'Manufacturing';
+        if (!admin && en.type === 'ADJ' && !(isMfg && en.lines.some(l => Number(l.qty) < 0) && en.lines.some(l => Number(l.qty) > 0))) return deny();
         payload = { action: 'add', entry: {
           date: en.date, type: en.type, party: String(en.party || '').trim(), bill: String(en.bill || '').trim(),
           narration: String(en.narration || '').trim(), by: me.n, extra: cleanExtra(en.extra),

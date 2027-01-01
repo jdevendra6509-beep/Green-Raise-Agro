@@ -340,6 +340,15 @@ dialog::backdrop{background:rgb(10 16 10 / .5);backdrop-filter:blur(2px)}
 .eline .enHint:empty{display:none}
 .eline.dc{grid-template-columns:26px minmax(0,2.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr) minmax(0,.9fr) minmax(0,1fr) var(--ctl)}
 .elines.dc .eline:not(:first-child) label>span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.impbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px dashed var(--line-2);border-radius:var(--rad);background:var(--surface-2);margin:0 0 16px}
+.impbar b{display:block;font-size:14px}.impbar span{font-size:12.5px;color:var(--fg-3)}
+.invban{border:1px solid var(--line);border-left:3px solid var(--good);border-radius:var(--rad);padding:10px 14px;margin:0 0 16px;background:var(--surface)}
+.invban.warn{border-left-color:var(--warn)}
+.invban .ih{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.invban .ih .btn{margin-left:auto}
+.invban ul{margin:6px 0 0;padding-left:20px;font-size:13px;color:var(--fg-2)}.invban li{margin:2px 0}
+.enHint .src{color:var(--info)}
+.seg.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.seg.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .withadd{display:flex;gap:6px;min-width:0}.withadd>:first-child{flex:1;min-width:0}
 .btn.addnew{height:var(--ctl);padding:0 12px;flex:none;color:var(--accent-ink);border-color:var(--line-2)}
 .btn.addnew:hover{border-color:var(--accent);background:var(--accent-soft)}
@@ -532,8 +541,9 @@ function buildBase(){
   if(app){const g=new Map();for(const r of app.rows){if(/deleted/i.test(r.status||''))continue;if(!g.has(r.id))g.set(r.id,[]);g.get(r.id).push(r)}
     for(const rs of g.values()){const r0=rs[0];const d=sheetDay(r0.date);if(d==null){badDate+=rs.length;continue}
       const ty=/^in/i.test(r0.type)?'IN':/^out/i.test(r0.type)?'OUT':'ADJ',adj=ty==='ADJ',t0=ty==='IN'?1:-1;
-      const party=r0.party?(pnice.get(cleanName(r0.party).toUpperCase())||cleanName(r0.party)):adj?'Stock adjustment':'(NO NAME)';
-      const vo={d,t:adj?0:t0,adj,app:true,id:r0.id,vno:r0.bill||('APP-'+r0.id),party,rawParty:(r0.party||'')+' '+(r0.narration||''),n:rs.length,cond:false,cancel:false};
+      const kind=isMfgRows(rs)?MFG_KIND:'';
+      const party=r0.party?(pnice.get(cleanName(r0.party).toUpperCase())||cleanName(r0.party)):kind?'Manufacturing':adj?'Stock adjustment':'(NO NAME)';
+      const vo={d,t:adj?0:t0,adj,app:true,kind,id:r0.id,vno:r0.bill||('APP-'+r0.id),party,rawParty:(r0.party||'')+' '+(r0.narration||''),n:rs.length,cond:false,cancel:false};
       vouchers.push(vo);appN++;
       for(const r of rs){if(adj&&/^\*?\s*all items\s*\*?$/i.test(cleanName(r.item))&&r.counted!=null&&isFinite(+r.counted)){allRows.push({d,vo,party,counted:+r.counted});continue}
         const n=alias(cleanName(r.item));const q0=+r.qty;if(!n||!q0||!isFinite(q0))continue;
@@ -937,7 +947,7 @@ entries(){
     <div class="kpi"><span class="l">Vouchers</span><span class="v">${fmtInt(nv)}</span></div><div class="kpi"><span class="l">Item lines</span><span class="v">${fmtInt(rows.length)}</span></div>
     <div class="kpi"><span class="l">Inward qty</span><span class="v">${fmt(ti)}</span><span class="s">mixed units</span></div><div class="kpi"><span class="l">Outward qty</span><span class="v">${fmt(to)}</span><span class="s">mixed units</span></div></div>
   ${tableHTML('entries',[
-    {k:'d',l:'Date',n:0,f:r=>dstr(r.d),x:r=>dstr(r.d)},{k:'t',l:'Type',f:r=>r.app?(r.adj?`<span class="pill flat">Adj ${r.t>0?'+':'−'} · App</span>`:r.t>0?'<span class="dir in">Inward</span>':'<span class="dir out">Delivery Challan</span>'):r.adj?`<span class="pill flat">Adj ${r.t>0?'+':'−'} · Journal</span>`:r.t>0?'<span class="dir in">In · Receipt</span>':'<span class="dir out">Out · Payment</span>',x:r=>r.adj?(r.t>0?'Adjustment in':'Adjustment out'):r.t>0?'Inward':'Outward'},
+    {k:'d',l:'Date',n:0,f:r=>dstr(r.d),x:r=>dstr(r.d)},{k:'t',l:'Type',f:r=>r.app?(r.adj&&r.v&&r.v.kind===MFG_KIND?`<span class="pill info">${r.t>0?'Made':'Used'} · Mfg</span>`:r.adj?`<span class="pill flat">Adj ${r.t>0?'+':'−'} · App</span>`:r.t>0?'<span class="dir in">Inward</span>':'<span class="dir out">Delivery Challan</span>'):r.adj?`<span class="pill flat">Adj ${r.t>0?'+':'−'} · Journal</span>`:r.t>0?'<span class="dir in">In · Receipt</span>':'<span class="dir out">Out · Payment</span>',x:r=>r.adj?(r.t>0?'Adjustment in':'Adjustment out'):r.t>0?'Inward':'Outward'},
     {k:'vno',l:'Vch No.',f:r=>`<span class="mono">${esc(r.vno)}</span>${r.cond?' <span class="pill serious" title="Condensed export: item break-up missing">condensed</span>':''}`,x:r=>r.vno},
     {k:'party',l:'Party',f:r=>esc(r.party)},{k:'item',l:'Item',item:1,f:r=>itemLink(r.item)},
     {k:'qin',l:'In',n:1,sv:r=>r.t>0?r.q:0,f:r=>r.t>0?fmt(r.q):'',x:r=>r.t>0?r.q:''},{k:'qout',l:'Out',n:1,sv:r=>r.t<0?r.q:0,f:r=>r.t<0?fmt(r.q):'',x:r=>r.t<0?r.q:''},
@@ -1050,7 +1060,7 @@ function masterForm(tab,id,prefill){
   const K=MKIND[tab],m=S.masters[K.key];const r=id?m.rows.find(x=>String(x.ID)===String(id)):null;S.mDel=null;
   const cols=m.headers.filter(h=>h!=='ID');const cats=tab==='mItems'?[...new Set(S.A.items.map(i=>i.cat))].filter(c=>c!==NO_CAT).sort():[];
   openDlg(r?`Edit ${K.one}`:`New ${K.one}`,`<form id="masterForm" class="panel" data-tab="${tab}" data-id="${esc(id||'')}" novalidate>
-    <div class="egrid">${cols.map((h,i)=>`<label>${esc(h)}${i===0?' *':''}<input type="text" data-col="${esc(h)}" value="${esc(r?r[h]??'':i===0&&prefill?prefill:'')}" ${/categ/i.test(h)&&cats.length?'list="dlCats"':''}${/^status$/i.test(h)?'list="dlStatus"':''} autocomplete="off"></label>`).join('')}</div>
+    <div class="egrid">${cols.map((h,i)=>`<label>${esc(h)}${i===0?' *':''}<input type="text" data-col="${esc(h)}" value="${esc(r?r[h]??'':prefill&&typeof prefill==='object'?(Object.entries(prefill).find(([k])=>k.toLowerCase()===h.toLowerCase())||[0,''])[1]||'':i===0&&prefill?prefill:'')}" ${/categ/i.test(h)&&cats.length?'list="dlCats"':''}${/^status$/i.test(h)?'list="dlStatus"':''} autocomplete="off"></label>`).join('')}</div>
     <datalist id="dlCats">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist><datalist id="dlStatus"><option value="Active"><option value="Inactive"><option value="Exclude"></datalist>
     <p class="eerr" id="mErr" hidden></p>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="btn pri" type="submit" id="mSave">Save</button>
@@ -1072,7 +1082,7 @@ async function saveMaster(){
     if(q&&!id&&q.tab===tab&&S.draft){const D=S.draft,name=cleanName(rec[first]);
       if(q.field==='entity')D.dc.entity=name;
       if(q.field==='party'){D.party=name;if(tab==='mCust'){D.dc.address=[rec.Address,rec.City].filter(Boolean).join(', ')||D.dc.address;D.dc.mobile=rec.Phone||rec.Mobile||D.dc.mobile;D.dc.email=rec.Email||D.dc.email}}
-      if(q.field==='item'){let l=D.lines.find(l=>cleanName(l.item).toUpperCase()===name.toUpperCase())||D.lines.find(l=>!cleanName(l.item));if(!l){l=newLine();D.lines.push(l)}
+      if(q.field==='item'){const all=[...D.lines,...(D.plines||[])];let l=all.find(l=>cleanName(l.item).toUpperCase()===name.toUpperCase())||D.lines.find(l=>!cleanName(l.item));if(!l){l=newLine();D.lines.push(l)}
         l.item=name;if(!l.hsn)l.hsn=rec.HSN||'';if(!l.unit)l.unit=rec.Unit||'';if(!l.pack)l.pack=rec.Packing||''}}
     await loadApp()}
   catch(e){b.disabled=false;b.textContent='Save';err('Not saved: '+e.message)}
@@ -1168,8 +1178,8 @@ async function addColumn(){
 }
 
 /* ============================== New Entry page (Google Sheet) ============================== */
-const ETYPES={IN:{l:'Inward',h:'Stock received: purchase or return'},OUT:{l:'Delivery Challan',h:'Goods dispatched to a customer'},ADJ:{l:'Adjust stock',h:'Damage, write-off, count difference'}};
-const newDraft=()=>({type:'IN',date:iso(today()),party:'',bill:'',note:'',mode:'delta',dc:newDc(),lines:[newLine(),newLine(),newLine()]});
+const ETYPES={IN:{l:'Inward',h:'Stock received: purchase or return'},OUT:{l:'Delivery Challan',h:'Goods dispatched to a customer'},MFG:{l:'Manufacturing',h:'Use raw materials, add finished goods'},ADJ:{l:'Adjust stock',h:'Damage, write-off, count difference'}};
+const newDraft=()=>({type:'IN',date:iso(today()),party:'',bill:'',note:'',mode:'delta',dc:newDc(),lines:[newLine(),newLine(),newLine()],plines:[newLine(),newLine()],inv:null});
 S.draft=null;S.appState='off';S.appErr='';S.delArm=null;S.saving=false;S.editId=null;
 /* ---- sign-in: the token is kept for 30 days with "Keep me signed in", otherwise until the tab is closed ---- */
 const auth={
@@ -1199,10 +1209,11 @@ function stockOn(name,day){
 }
 /* ---------- New Entry: Inward, Delivery Challan (stock out), Adjust stock ---------- */
 // Sheet column names for the extra details saved with an entry (the Apps Script adds them as columns).
-const DCX={entity:'Entity',no:'DC No',address:'Customer Address',mobile:'Mobile No',email:'Email ID',ref:'Reference',vehicle:'Vehicle No',transporter:'Transporter',rate:'Transport Rate (per MT)',charges:'Transport Charges'};
+const DCX={entity:'Entity',no:'DC No',invoice:'Invoice No',invdate:'Invoice Date',address:'Customer Address',mobile:'Mobile No',email:'Email ID',ref:'Reference',vehicle:'Vehicle No',transporter:'Transporter',rate:'Transport Rate (per MT)',charges:'Transport Charges'};
 const DCL={hsn:'HSN Code',pack:'Packing',unit:'Unit',total:'Line Total'};
+const KIND='Entry Kind',MFG_KIND='Manufacturing',BATCH='Batch No';
 const newLine=()=>({item:'',qty:'',hsn:'',pack:'',unit:'',total:''});
-const newDc=()=>({no:'',entity:'',address:'',mobile:'',email:'',ref:'',vehicle:'',transporter:'',rate:'',charges:''});
+const newDc=()=>({no:'',invoice:'',invdate:'',entity:'',address:'',mobile:'',email:'',ref:'',vehicle:'',transporter:'',rate:'',charges:''});
 function appGroups(){
   const g=new Map();for(const r of (S.files.App?S.files.App.rows:[])){if(!g.has(r.id))g.set(r.id,[]);g.get(r.id).push(r)}
   return g;
@@ -1232,7 +1243,12 @@ function parsePack(s){
 const KG={kg:1,gm:.001,MT:1000,qtl:100,ltr:1,ml:.001}; // litres counted like kg for transport weight
 const num=v=>{const n=parseFloat(String(v).replace(/,/g,''));return isFinite(n)?n:null};
 const trimNum=n=>String(Math.round(n*1000)/1000);
-function lineAutoTotal(l){const p=parsePack(l.pack),q=num(l.qty);return p&&q!=null?trimNum(p.n*q)+' '+p.unit:''}
+function lineAutoTotal(l){const p=parsePack(l.pack),q=num(l.qty);if(q==null)return '';
+  // no packing, but the unit is itself a weight or volume (Kg, Ltr, MT…): the qty is the total
+  if(!p){const u=parsePack('1 '+(l.unit||''));return u&&KG[u.unit]!=null?trimNum(q)+' '+u.unit:''}
+  // qty already counted in the packing's own unit (e.g. 1000 Kg of 25 kg bags): the total is the qty itself
+  if(unitKey(l.unit)&&unitKey(l.unit)===unitKey(p.unit))return trimNum(q)+' '+p.unit;
+  return trimNum(p.n*q)+' '+p.unit}
 function dcTotals(lines){
   let qty=0,units=new Set(),kg=0,kgOk=true,any=false,sameU=new Set(),sum=0;
   for(const l of lines){if(!cleanName(l.item))continue;any=true;const q=num(l.qty)||0;qty+=q;units.add(cleanName(l.unit).toLowerCase());
@@ -1240,13 +1256,89 @@ function dcTotals(lines){
     if(t){sameU.add(t.unit);sum+=t.n}}
   const u=units.size===1?[...units][0]:'';
   const total=!any?'':sameU.size===1?trimNum(sum)+' '+[...sameU][0]:kgOk&&kg?trimNum(kg)+' kg':'';
-  return {qty:any&&qty>0?trimNum(qty)+(u?' '+u.replace(/^\w/,c=>c.toUpperCase()):''):'',total,mt:kgOk&&kg?kg/1000:null};
+  return {qty:any&&qty>0&&units.size===1?trimNum(qty)+(u?' '+u.replace(/^\w/,c=>c.toUpperCase()):''):'',total,mt:kgOk&&kg?kg/1000:null};
 }
+// Std Qty (Item master): quantities of that item must be a whole multiple of it, e.g. 25 for 25 kg pouches
+function stdQtyOf(name){const r=masterRow('Items','Item Name',name);if(!r)return null;const v=num(pick(r,/^std|^standard/i));return v&&v>0?v:null}
+function stdProblem(name,q){const s=stdQtyOf(name);if(!s||!isFinite(q))return '';const k=Math.abs(q)/s;if(Math.abs(k-Math.round(k))<1e-6)return '';
+  const lo=Math.floor(k)*s,hi=Math.ceil(k)*s;return `must be a multiple of ${trimNum(s)}${lo>0?` (e.g. ${trimNum(lo)} or ${trimNum(hi)})`:` (e.g. ${trimNum(hi)})`}`}
+const isMfgRows=rs=>rs.some(r=>String((r.x||{})[KIND]||'')===MFG_KIND);
+/* ---------- import a sales invoice (Tally PDF) into a delivery challan ---------- */
+const UNITS={kg:/^(kg|kgs|kilo|kilos|kilogram|kilograms)$/,gm:/^(g|gm|gms|gram|grams)$/,ltr:/^(l|lt|ltr|ltrs|litre|litres|liter|liters)$/,ml:/^(ml|mls)$/,bag:/^(bag|bags)$/,can:/^(can|cans)$/,box:/^(box|boxes)$/,bottle:/^(bottle|bottles|btl)$/,nos:/^(no|nos|pc|pcs|piece|pieces|unit|units)$/,drum:/^(drum|drums)$/,pkt:/^(packet|packets|pkt|pkts|pouch|pouches)$/,mt:/^(mt|ton|tons|tonne|tonnes)$/};
+const unitKey=u=>{u=String(u||'').toLowerCase().replace(/\.$/,'').trim();for(const [k,re] of Object.entries(UNITS))if(re.test(u))return k;return u};
+const niceUnit=u=>({kg:'Kg',gm:'Gm',ltr:'Ltr',ml:'Ml',bag:'Bag',can:'Can',box:'Box',bottle:'Bottle',nos:'Nos',drum:'Drum',pkt:'Packet',mt:'MT'})[unitKey(u)]||cleanName(u);
+const normName=s=>String(s||'').toUpperCase().replace(/&/g,' AND ').replace(/[^A-Z0-9%:]+/g,' ').trim();
+const tokens=s=>new Set(normName(s).split(' ').filter(t=>t.length>1||/\d/.test(t)));
+function bestMatch(name,list){
+  const n=normName(name),nc=n.replace(/ /g,'');if(!n)return null;let best=null;
+  for(const c of list){const m=normName(c),mc=m.replace(/ /g,'');let sc=0;
+    if(m===n||mc===nc)sc=1;else if(mc.length>3&&nc.length>3&&(mc.includes(nc)||nc.includes(mc)))sc=.9;
+    else{const a=tokens(name),b=tokens(c);let i=0;a.forEach(t=>{if(b.has(t))i++});sc=i/Math.max(1,new Set([...a,...b]).size)}
+    if(!best||sc>best.score)best={name:c,score:sc}}
+  return best&&best.score>=.6?best:null;
+}
+function suggestQty(it,inv){
+  // quantity in the item's own unit (Item master), from the invoice quantity or its alternate "(25 Bags)"
+  const mu=unitKey(it&&it.unit),iu=unitKey(inv.unit),au=inv.alt?unitKey(inv.alt.unit):'',p=it?parsePack(it.pack):null,pu=p?unitKey(p.unit):'';
+  if(!mu)return {qty:inv.qty,unit:niceUnit(inv.unit),note:''};
+  if(mu===iu)return {qty:inv.qty,unit:it.unit,note:''};
+  if(au&&mu===au)return {qty:inv.alt.qty,unit:it.unit,note:''};
+  if(p&&pu===iu&&p.n>0)return {qty:+(inv.qty/p.n).toFixed(3),unit:it.unit,note:`${trimNum(inv.qty)} ${niceUnit(inv.unit)} ÷ ${it.pack}`};
+  if(p&&au&&pu===au&&p.n>0)return {qty:+(inv.alt.qty/p.n).toFixed(3),unit:it.unit,note:`${trimNum(inv.alt.qty)} ${niceUnit(inv.alt.unit)} ÷ ${it.pack}`};
+  return {qty:inv.qty,unit:it.unit,note:`invoice unit is ${niceUnit(inv.unit)}, item unit is ${it.unit}: check the quantity`};
+}
+function invDay(s){const m=String(s||'').match(/^(\d{1,2})[-\/. ]([A-Za-z]{3})[-\/. ](\d{2,4})$/);if(!m)return null;
+  const mi=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].indexOf(m[2].toUpperCase());if(mi<0)return null;
+  const y=m[3].length===2?2000+ +m[3]:+m[3];return Math.floor(Date.UTC(y,mi,+m[1])/864e5)}
+function applyInvoice(inv){
+  readForm();const D=S.draft,C=D.dc;D.type='OUT';
+  const notes=[];
+  const ent=bestMatch(inv.seller,entityNames());
+  if(ent)C.entity=ent.name;else if(inv.seller)notes.push(`Entity “${inv.seller}” is not in Masters → Entities.`);
+  const custs=masterNames('mCust'),cm=bestMatch(inv.consignee.name,custs);
+  D.party=cm?cm.name:inv.consignee.name;
+  const ci=cm?customerInfo(cm.name):null;
+  C.address=(ci&&ci.address)||inv.consignee.address;C.mobile=(ci&&ci.mobile)||inv.consignee.contact;C.email=(ci&&ci.email)||C.email||'';
+  if(inv.consignee.person&&!C.ref)C.ref='Contact – '+inv.consignee.person;
+  C.transporter=[inv.transporter,inv.destination].filter(Boolean).join(', ');C.vehicle=inv.vehicle||'';
+  C.invoice=inv.invoiceNo;C.invdate=inv.date;
+  const d=invDay(inv.date);if(d!=null&&d<=today())D.date=iso(d);
+  if(!cm)notes.push(`Customer “${inv.consignee.name}” is not in the Customer master.`);
+  const itemNames=masterNames('mItems',true);let unmatched=0;
+  const lines=inv.items.map(x=>{const m=bestMatch(x.desc,itemNames),it=m?itemInfo(m.name):null,sq=suggestQty(it,x);if(!m)unmatched++;
+    return Object.assign(newLine(),{item:m?m.name:x.desc,qty:String(sq.qty),hsn:(it&&it.hsn)||x.hsn||'',pack:(it&&it.pack)||'',unit:sq.unit||'',total:'',
+      src:{desc:x.desc,qty:x.qty,unit:x.unit,alt:x.alt||null,hsn:x.hsn,matched:!!m,score:m?m.score:0,note:m&&m.score<1?`matched to ${m.name}: check`:(sq.note||'')}})});
+  const keep=D.lines.filter(l=>cleanName(l.item)&&!l.src);D.lines=[...keep,...lines];
+  const used=(S.files.App?S.files.App.rows:[]).find(r=>!/deleted/i.test(r.status||'')&&String((r.x||{})[DCX.invoice]||'').trim().toUpperCase()===String(inv.invoiceNo).trim().toUpperCase()&&inv.invoiceNo);
+  D.inv={no:inv.invoiceNo,date:inv.date,file:inv.fileName,seller:inv.seller,consignee:inv.consignee,items:inv.items.length,unmatched,notes,warnings:inv.warnings||[],custMatched:!!cm,dup:used?(used.x[DCX.no]||used.bill||'another challan'):''};
+  S.entryErr='';rerenderEntry();window.scrollTo({top:0,behavior:'smooth'});
+  toast(`Imported ${inv.items.length} item${inv.items.length>1?'s':''} from invoice ${inv.invoiceNo||''}`.trim());
+}
+function invBanner(D){
+  const v=D.inv;if(!v)return '';
+  const bad=v.unmatched||v.notes.length||v.dup;
+  return `<div class="invban ${bad?'warn':''}"><div class="ih"><span class="pill ${bad?'warn':'good'}">${bad?'Check':'Imported'}</span>
+    <b>Invoice ${esc(v.no||'')}${v.date?` · ${esc(v.date)}`:''}</b><span class="muted">${esc(v.seller||'')} → ${esc(v.consignee.name||'')} · ${v.items} item${v.items>1?'s':''}${v.unmatched?` · <b style="color:var(--warn)">${v.unmatched} not in Item master</b>`:''}</span>
+    <button type="button" class="btn sm" data-impclear="1" title="Remove the invoice notes (the filled-in values stay)">Hide</button></div>
+    <ul>${v.dup?`<li><b style="color:var(--crit)">This invoice is already on DC no. ${esc(v.dup)}.</b> Save only if it is a second dispatch.</li>`:''}
+      ${v.notes.map(n=>`<li>${esc(n)}${/Customer master/.test(n)?' Use “+ New” next to Customer name: the invoice details fill in.':''}${/Entities/.test(n)?' Use “+ New” next to the entity.':''}</li>`).join('')}
+      ${v.warnings.map(w=>`<li>${esc(w)}</li>`).join('')}
+      <li>Quantities are suggested from the invoice in each item's own unit. Check them, change any that differ, then save.</li></ul></div>`;
+}
+async function importInvoiceFile(f){
+  if(!f)return;if(!/\.pdf$/i.test(f.name)&&f.type!=='application/pdf'){toast('Choose the invoice PDF.');return}
+  toast('Reading the invoice…');
+  try{const inv=await readInvoicePdf(f);applyInvoice(inv)}
+  catch(e){openDlg('Invoice not imported',`<div class="panel"><div class="alert"><span class="pill crit">Not read</span><div><div class="t">${esc(f.name)}</div><p>${esc(e.message)} Use the Tax Invoice PDF exported or printed from Tally (not a scan or photo).</p></div></div></div>`)}
+}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='invFile'){const f=e.target.files[0];e.target.value='';importInvoiceFile(f)}});
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#entryForm')&&S.draft&&S.draft.type==='OUT')e.preventDefault()});
+document.addEventListener('drop',e=>{const fm=e.target.closest&&e.target.closest('#entryForm');if(!fm||!S.draft||S.draft.type!=='OUT')return;const f=[...(e.dataTransfer?e.dataTransfer.files:[])].find(f=>/\.pdf$/i.test(f.name));if(f){e.preventDefault();e.stopPropagation();importInvoiceFile(f)}},true);
 function entryView(){
   if(S.source!=='hosted')return `<div class="panel"><h2>New Entry</h2><p class="lede">Entries are saved to the Google Sheet through the live site. Open the live site (not files loaded from this device) to add entries.</p></div>`;
   if(S.appState==='unconfigured')return `<div class="panel" id="entryPage"><h2>Connect the Google Sheet</h2><p class="lede">The New Entry page is ready, but the Google Sheet connection has not been set up on Vercel yet. Follow the steps in the README (Google Sheet set-up) or ask your administrator.</p></div>`;
-  const D=S.draft||(S.draft=newDraft());if(!isAdmin()&&D.type==='ADJ')D.type='IN';
-  const ET=isAdmin()?ETYPES:{IN:ETYPES.IN,OUT:ETYPES.OUT},isDC=D.type==='OUT',C=D.dc;
+  const D=S.draft||(S.draft=newDraft());if(!isAdmin()&&D.type==='ADJ')D.type='IN';if(!D.plines)D.plines=[newLine()];
+  const ET=isAdmin()?ETYPES:{IN:ETYPES.IN,OUT:ETYPES.OUT,MFG:ETYPES.MFG},isDC=D.type==='OUT',isMFG=D.type==='MFG',C=D.dc;
   if(isDC&&!C.no&&!S.editId)C.no=nextDcNo();
   {const en=entityNames();if(isDC&&!C.entity&&en.length===1)C.entity=en[0]}
   const uniq=a=>{const m=new Map();a.forEach(n=>{const k=cleanName(n).toUpperCase();if(k&&!m.has(k))m.set(k,cleanName(n))});return [...m.values()].sort((x,y)=>x.localeCompare(y))};
@@ -1254,7 +1346,7 @@ function entryView(){
   const parties=uniq([...masterNames(isDC?'mCust':'mVend'),...(isDC?S.A.cust:S.A.sup).map(p=>p.name).filter(n=>n!=='(NO NAME)')]);
   const ents=entityNames();
   const qtyPh=D.type==='ADJ'?(D.mode==='set'?'Counted':'+ / − qty'):'Qty';
-  const lineRow=(l,i)=>isDC?`<div class="eline dc" data-i="${i}">
+  const lineRow=(l,i,g='c')=>isDC?`<div class="eline dc" data-i="${i}">
       <span class="ln">${i+1}</span>
       <label class="c-item"><span>Description of goods</span><input type="text" class="enItem" list="dlItems" placeholder="Item" value="${esc(l.item)}" autocomplete="off"></label>
       <label class="c-hsn"><span>HSN code</span><input type="text" class="enHsn" value="${esc(l.hsn)}" autocomplete="off"></label>
@@ -1263,15 +1355,15 @@ function entryView(){
       <label class="c-unit"><span>Unit</span><input type="text" class="enUnit" value="${esc(l.unit)}" placeholder="Box" list="dlUnits" autocomplete="off"></label>
       <label class="c-tot"><span>Total</span><input type="text" class="enTot" value="${esc(l.total)}" placeholder="${esc(lineAutoTotal(l)||'Auto')}" autocomplete="off"></label>
       <button type="button" class="btn icon" data-rmline="${i}" aria-label="Remove line ${i+1}" title="Remove line">✕</button>
-      <span class="enHint muted">${hintFor(l)}</span></div>`
+      <span class="enHint muted">${hintFor(l,g)}</span></div>`
     :`<div class="eline" data-i="${i}">
       <span class="ln">${i+1}</span>
       <label class="c-item"><span class="sr">Item ${i+1}</span><input type="text" class="enItem" list="dlItems" placeholder="Item" value="${esc(l.item)}" autocomplete="off"></label>
       <label class="c-qty"><span class="sr">Quantity ${i+1}</span><input type="number" class="enQty" step="any" inputmode="decimal" placeholder="${qtyPh}" value="${esc(l.qty)}"></label>
-      <button type="button" class="btn icon" data-rmline="${i}" aria-label="Remove line ${i+1}" title="Remove line">✕</button>
-      <span class="enHint muted">${hintFor(l)}</span></div>`;
+      <button type="button" class="btn icon" data-rmline="${i}" data-g="${g}" aria-label="Remove line ${i+1}" title="Remove line">✕</button>
+      <span class="enHint muted">${hintFor(l,g)}</span></div>`;
   const recent=[...appGroups().values()].map(rs=>({id:rs[0].id,date:rs[0].date,type:rs[0].type,party:rs[0].party,bill:rs[0].bill,by:rs[0].by,status:rs[0].status,created:rs[0].created,
-    dc:(rs[0].x||{})[DCX.no]||'',entity:(rs[0].x||{})[DCX.entity]||'',items:rs.map(r=>`${r.item} × ${fmt(r.qty)}`),n:rs.length})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));
+    dc:(rs[0].x||{})[DCX.no]||'',entity:(rs[0].x||{})[DCX.entity]||'',kind:isMfgRows(rs)?MFG_KIND:'',batch:(rs[0].x||{})[BATCH]||'',items:rs.map(r=>`${r.item} × ${fmt(r.qty)}`),n:rs.length})).sort((a,b)=>String(b.created).localeCompare(String(a.created)));
   const warnTally=S.base.tallyEnd!=null&&fromIso(D.date)<=S.base.tallyEnd;
   const T=isDC?dcTotals(D.lines):null;
   const label=(id,l,inner,cls='')=>`<label class="${cls}" for="${id}"><span>${l}</span>${inner}</label>`;
@@ -1280,10 +1372,14 @@ function entryView(){
     <div class="panel-h"><h2>New entry</h2><p>Saved straight to the Google Sheet and counted in every report at once.${S.appState==='loading'?' Loading saved entries…':''}${S.appState==='error'?` <span style="color:var(--crit)">Saved entries could not be loaded: ${esc(S.appErr)}</span>`:''}</p></div>
     ${S.editId?`<p class="enote"><b>Editing an entry.</b> Saving replaces it. The old version stays in the Google Sheet marked Deleted. <button type="button" class="btn sm" data-canceledit="1">Cancel edit</button></p>`:''}
     <div class="seg n${Object.keys(ET).length}" role="radiogroup" aria-label="Entry type">${Object.entries(ET).map(([k,v])=>`<button type="button" role="radio" aria-checked="${D.type===k}" data-etype="${k}" class="${D.type===k?'on':''}">${ticon(k)}<span class="t"><b>${v.l}</b><small>${v.h}</small></span></button>`).join('')}</div>
-    ${isDC?`<fieldset class="fs"><legend>Challan</legend><div class="egrid">
+    ${isDC?`<div class="impbar"><div><b>Import from a sales invoice</b><span>Pick the Tally invoice PDF: customer, transport and items fill in, with suggested quantities you can change.</span></div><button type="button" class="btn" data-impinv="1">⤒ Import invoice PDF</button></div>
+    ${invBanner(D)}
+    <fieldset class="fs"><legend>Challan</legend><div class="egrid">
       ${label('dcEntity','Dispatch from (entity)',`<span class="withadd"><select id="dcEntity"><option value="">${ents.length?'Choose entity':'No entities yet – add one'}</option>${ents.map(n=>`<option ${C.entity===n?'selected':''}>${esc(n)}</option>`).join('')}${C.entity&&!ents.includes(C.entity)?`<option selected>${esc(C.entity)}</option>`:''}</select><button type="button" class="btn addnew" data-quick="mEnt" data-qf="entity" title="Add a new entity to the master" aria-label="Add a new entity">+ New</button></span>`,'span2')}
       ${label('dcNo','DC no.',`<input type="text" id="dcNo" value="${esc(C.no)}" inputmode="numeric" autocomplete="off" placeholder="e.g. 366">`)}
       ${label('enDate','Date',`<input type="date" id="enDate" value="${D.date}" max="${iso(today())}" required>`)}
+      ${label('dcInvoice','Against invoice no.',`<input type="text" id="dcInvoice" value="${esc(C.invoice)}" autocomplete="off" placeholder="Optional, e.g. GR/26-27/03269">`,'span2')}
+      ${label('dcInvDate','Invoice date',`<input type="text" id="dcInvDate" value="${esc(C.invdate)}" autocomplete="off" placeholder="e.g. 28-Dec-26">`)}
     </div>
     <p class="hint">The entity is only recorded on the challan. It does not change stock. Entered by <b>${esc(S.user?S.user.name||S.user.username:'')}</b>.</p></fieldset>
     <fieldset class="fs"><legend>Customer</legend><div class="egrid">
@@ -1295,14 +1391,18 @@ function entryView(){
     </div></fieldset>`
     :`<div class="egrid">
       ${label('enDate','Date',`<input type="date" id="enDate" value="${D.date}" max="${iso(today())}" required>`)}
-      ${D.type==='ADJ'?label('enMode','How to adjust',`<select id="enMode"><option value="delta" ${D.mode!=='set'?'selected':''}>Add or remove a quantity</option><option value="set" ${D.mode==='set'?'selected':''}>Set stock to a counted figure</option></select>`)
+      ${isMFG?label('enBill','Batch / production no.',`<input type="text" id="enBill" value="${esc(D.bill)}" autocomplete="off" placeholder="Optional">`):D.type==='ADJ'?label('enMode','How to adjust',`<select id="enMode"><option value="delta" ${D.mode!=='set'?'selected':''}>Add or remove a quantity</option><option value="set" ${D.mode==='set'?'selected':''}>Set stock to a counted figure</option></select>`)
         :label('enParty','Supplier',`<span class="withadd"><input type="text" id="enParty" list="dlParty" value="${esc(D.party)}" autocomplete="off" placeholder="Start typing to pick a supplier"><button type="button" class="btn addnew" data-quick="mVend" data-qf="party" title="Add a new supplier to the master" aria-label="Add a new supplier">+ New</button></span>`,'span2')+label('enBill','Bill / challan no.',`<input type="text" id="enBill" value="${esc(D.bill)}" autocomplete="off" placeholder="Optional">`)}
     </div><p class="hint" style="margin:-4px 0 14px">Entered by <b>${esc(S.user?S.user.name||S.user.username:'')}</b>.</p>`}
     ${warnTally?`<p class="enote">This date is inside the Tally data (up to ${dstr(S.base.tallyEnd)}). Save it only if this entry is not already in Tally, otherwise it will be counted twice.</p>`:''}
     ${D.type==='ADJ'?`<p class="hint">${D.mode==='set'?'Enter the stock you counted. The difference from the stock on that date is saved as the adjustment.':'Enter a positive number to add stock and a negative number (for example −5) to remove it.'}</p>`:''}
-    <fieldset class="fs"><legend>Goods</legend>
-    <div class="elines${isDC?' dc':''}" id="enLines">${D.lines.map(lineRow).join('')}</div>
-    <div class="lfoot"><span class="racts"><button type="button" class="btn sm" data-addline="1">+ Add line</button><button type="button" class="btn sm" data-quick="mItems" data-qf="item" title="Add a new item to the Item master">+ New item</button></span>${isDC?`<span class="dctot" id="dcTot">${T.qty?`Total qty <b>${esc(T.qty)}</b>`:''}${T.total?` · Total <b>${esc(T.total)}</b>`:''}</span>`:''}</div></fieldset>
+    ${isMFG?`<p class="hint" style="margin:0 0 12px">Raw materials are taken out of stock and finished goods are added, in one entry. It is not counted as a sale or a purchase.</p>`:''}
+    <fieldset class="fs"><legend>${isMFG?'Raw materials used · taken out of stock':'Goods'}</legend>
+    <div class="elines${isDC?' dc':''}" id="enLines">${D.lines.map((l,i)=>lineRow(l,i,'c')).join('')}</div>
+    ${isMFG?`<div class="lfoot"><span class="racts"><button type="button" class="btn sm" data-addline="c">+ Add line</button></span></div></fieldset>
+    <fieldset class="fs"><legend>Finished goods made · added to stock</legend>
+    <div class="elines" id="enLinesP">${D.plines.map((l,i)=>lineRow(l,i,'p')).join('')}</div>
+    <div class="lfoot"><span class="racts"><button type="button" class="btn sm" data-addline="p">+ Add line</button>`:`<div class="lfoot"><span class="racts"><button type="button" class="btn sm" data-addline="c">+ Add line</button>`}<button type="button" class="btn sm" data-quick="mItems" data-qf="item" title="Add a new item to the Item master">+ New item</button></span>${isDC?`<span class="dctot" id="dcTot">${[T.qty?`Total qty <b>${esc(T.qty)}</b>`:'',T.total?`Total <b>${esc(T.total)}</b>`:''].filter(Boolean).join(' · ')}</span>`:''}</div></fieldset>
     ${isDC?`<fieldset class="fs"><legend>Transport</legend><div class="egrid">
       ${label('dcVehicle','Vehicle no.',`<input type="text" id="dcVehicle" value="${esc(C.vehicle)}" autocomplete="off" placeholder="e.g. MH-12 AB 1234, by driver">`,'span2')}
       ${label('dcTransporter','Transporter',`<input type="text" id="dcTransporter" value="${esc(C.transporter)}" autocomplete="off">`,'span2')}
@@ -1311,49 +1411,54 @@ function entryView(){
     </div></fieldset>`:''}
     <label class="full" for="enNote"><span>Narration</span><textarea id="enNote" placeholder="Optional note">${esc(D.note)}</textarea></label>
     <p id="enErr" class="eerr" ${S.entryErr?'':'hidden'}>${esc(S.entryErr||'')}</p>
-    <div class="actions"><button type="submit" class="btn pri" id="enSave" ${S.saving?'disabled':''}>${S.saving?'Saving…':S.editId?'Save changes':isDC?'Save and print challan':`Save ${ETYPES[D.type].l.toLowerCase()} entry`}</button><button type="button" class="btn" data-clearentry="1">Clear</button>
+    <div class="actions"><button type="submit" class="btn pri" id="enSave" ${S.saving?'disabled':''}>${S.saving?'Saving…':S.editId?'Save changes':isDC?'Save and print challan':isMFG?'Save manufacturing entry':`Save ${ETYPES[D.type].l.toLowerCase()} entry`}</button><button type="button" class="btn" data-clearentry="1">Clear</button>
       ${S.files.App&&S.files.App.url&&isAdmin()?`<a class="muted lnk" href="${esc(S.files.App.url)}" target="_blank" rel="noopener">Open the Google Sheet ↗</a>`:''}</div>
   </form>
   <datalist id="dlItems">${items.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
   <datalist id="dlParty">${parties.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
+  <input type="file" id="invFile" accept="application/pdf,.pdf" hidden>
   <datalist id="dlUnits">${['Box','Bag','Bottle','Can','Drum','Packet','Kg','Ltr','Nos'].map(n=>`<option value="${n}">`).join('')}</datalist>
   <div class="panel"><div class="panel-h"><h3>Entries made here</h3><p>Newest first. ${isAdmin()?'Deleting marks the rows as Deleted in the Google Sheet, so the history stays.':'To correct or delete an entry, ask the admin.'}</p></div>
   ${tableHTML('appents',[
     {k:'date',l:'Date',sv:r=>sheetDay(r.date),f:r=>dstr(sheetDay(r.date)),x:r=>dstr(sheetDay(r.date))},
-    {k:'type',l:'Type',f:r=>typePill(r.type),x:r=>typeName(r.type)},
+    {k:'type',l:'Type',f:r=>typePill(r.type,r.kind),x:r=>typeName(r.type,r.kind)},
     {k:'dc',l:'DC no.',f:r=>r.dc?`<span class="mono">${esc(r.dc)}</span>`:'',x:r=>r.dc},
-    {k:'party',l:'Party'},{k:'entity',l:'Entity'},{k:'bill',l:'Bill no.'},{k:'n',l:'Items',n:1},
+    {k:'party',l:'Party',f:r=>esc(r.party||(r.kind?'—':''))},{k:'entity',l:'Entity'},{k:'bill',l:'Bill / batch no.'},{k:'n',l:'Items',n:1},
     {k:'items',l:'Details',sv:r=>r.items.join(),f:r=>`<span style="white-space:normal">${esc(r.items.slice(0,3).join(', '))}${r.n>3?` +${r.n-3} more`:''}</span>`,x:r=>r.items.join('; ')},
     {k:'by',l:'Entered by'},{k:'created',l:'Saved',f:r=>r.created?esc(new Date(r.created).toLocaleString('en-IN',{dateStyle:'short',timeStyle:'short'})):'',x:r=>r.created},
     {k:'status',l:'',sv:r=>r.status,f:r=>/deleted/i.test(r.status)?'<span class="pill flat">Deleted</span>':`<span class="racts">${/^out/i.test(r.type)?`<button type="button" class="btn sm" data-printdc="${esc(r.id)}">Print</button>`:''}${isAdmin()?`<button type="button" class="btn sm" data-editentry="${esc(r.id)}">Edit</button>`+(S.delArm===r.id?`<button type="button" class="btn sm danger" data-del="${esc(r.id)}">Tap again to delete</button>`:`<button type="button" class="btn sm" data-del="${esc(r.id)}">Delete</button>`):''}</span>`,x:r=>r.status}
   ],recent,{limit:50,title:'App entries',empty:S.appState==='loading'?'Loading…':'No entries yet.'})}</div></div>`;
 }
-const typeName=t=>/^in/i.test(t)?'Inward':/^out/i.test(t)?'Delivery Challan':'Adjustment';
-const typePill=t=>/^in/i.test(t)?'<span class="dir in">Inward</span>':/^out/i.test(t)?'<span class="dir out">Delivery Challan</span>':'<span class="pill flat">Adjustment</span>';
-function ticon(k){const d={IN:'M12 4v12M6 10l6 6 6-6M4 20h16',OUT:'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01',ADJ:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4'}[k];
+const typeName=(t,k)=>/^in/i.test(t)?'Inward':/^out/i.test(t)?'Delivery Challan':k===MFG_KIND?'Manufacturing':'Adjustment';
+const typePill=(t,k)=>/^in/i.test(t)?'<span class="dir in">Inward</span>':/^out/i.test(t)?'<span class="dir out">Delivery Challan</span>':k===MFG_KIND?'<span class="pill info">Manufacturing</span>':'<span class="pill flat">Adjustment</span>';
+function ticon(k){const d={IN:'M12 4v12M6 10l6 6 6-6M4 20h16',OUT:'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-.01M17 19a2 2 0 1 0 0-.01',ADJ:'M4 7h10M18 7h2M4 17h4M12 17h8M14 5v4M8 15v4',MFG:'M3 21V10l5 3V10l5 3V6l8 4v11zM7 17h2M12 17h2M17 17h2'}[k];
   return `<svg class="ti" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`}
-function hintFor(l){
-  const n=cleanName(l.item);if(!n||!S.base)return '';
-  const D=S.draft;const day=fromIso(D.date);if(isNaN(day))return '';
-  const s=stockOn(n,day);if(!s.known)return itemInfo(n)?'No stock recorded yet for this item':'<span style="color:var(--warn)">Not in the Item master: use “+ New item” to add it, or check the spelling</span>';
+function hintFor(l,g='c'){
+  const src=l.src?`<span class="src">Invoice: ${esc(l.src.desc)} · ${esc(trimNum(l.src.qty))} ${esc(l.src.unit)}${l.src.alt?` (${esc(trimNum(l.src.alt.qty))} ${esc(l.src.alt.unit)})`:''}${l.src.note?` · <span style="color:var(--warn)">${esc(l.src.note)}</span>`:''}</span> `:'';
+  const n=cleanName(l.item);if(!n||!S.base)return src;
+  const D=S.draft;const day=fromIso(D.date);if(isNaN(day))return src;
+  const q=parseFloat(l.qty),sp=D.type!=='ADJ'&&isFinite(q)?stdProblem(n,q):'',std=stdQtyOf(n);
+  const stdTxt=sp?` <span style="color:var(--crit)">· Qty ${sp}</span>`:std&&D.type!=='ADJ'?` · Std qty ${trimNum(std)}`:'';
+  const s=stockOn(n,day);if(!s.known)return src+(itemInfo(n)?'No stock recorded yet for this item':'<span style="color:var(--warn)">Not in the Item master: use “+ New item” to add it, or check the spelling</span>')+stdTxt;
   let t=`Stock on ${dstr(day)}: <b>${fmt(s.qty)}</b>`;
-  const q=parseFloat(l.qty);
   if(D.type==='ADJ'&&isFinite(q))t+=D.mode==='set'?` → change ${q-s.qty>=0?'+':''}${fmt(q-s.qty)}`:` → ${fmt(s.qty+q)}`;
-  else if(D.type==='OUT'&&isFinite(q)&&q>s.qty)t+=` <span style="color:var(--crit)">· more than in stock</span>`;
-  return t;
+  else if((D.type==='OUT'||(D.type==='MFG'&&g==='c'))&&isFinite(q)&&q>s.qty)t+=` <span style="color:var(--crit)">· more than in stock</span>`;
+  return src+t+stdTxt;
 }
 function readForm(){
   const D=S.draft;const g=id=>{const e=document.getElementById(id);return e?e.value:null};
   if(g('enDate')!=null)D.date=g('enDate');if(g('enParty')!=null)D.party=g('enParty');if(g('enBill')!=null)D.bill=g('enBill');
   if(g('enNote')!=null)D.note=g('enNote');if(g('enMode')!=null)D.mode=g('enMode');
-  const C=D.dc;[['dcEntity','entity'],['dcNo','no'],['dcAddress','address'],['dcMobile','mobile'],['dcEmail','email'],['dcRef','ref'],['dcVehicle','vehicle'],['dcTransporter','transporter'],['dcRate','rate'],['dcCharges','charges']].forEach(([id,k])=>{const v=g(id);if(v!=null)C[k]=v});
-  D.lines=[...document.querySelectorAll('#enLines .eline')].map((r,i)=>{const q=c=>{const e=r.querySelector(c);return e?e.value:null};const old=D.lines[i]||newLine();
-    return {item:q('.enItem')??'',qty:q('.enQty')??'',hsn:q('.enHsn')??old.hsn,pack:q('.enPack')??old.pack,unit:q('.enUnit')??old.unit,total:q('.enTot')??old.total}});
+  const C=D.dc;[['dcInvoice','invoice'],['dcInvDate','invdate'],['dcEntity','entity'],['dcNo','no'],['dcAddress','address'],['dcMobile','mobile'],['dcEmail','email'],['dcRef','ref'],['dcVehicle','vehicle'],['dcTransporter','transporter'],['dcRate','rate'],['dcCharges','charges']].forEach(([id,k])=>{const v=g(id);if(v!=null)C[k]=v});
+  const rd=(sel,prev)=>[...document.querySelectorAll(sel+' .eline')].map((r,i)=>{const q=c=>{const e=r.querySelector(c);return e?e.value:null};const old=prev[i]||newLine();
+    const l={item:q('.enItem')??'',qty:q('.enQty')??'',hsn:q('.enHsn')??old.hsn,pack:q('.enPack')??old.pack,unit:q('.enUnit')??old.unit,total:q('.enTot')??old.total};if(old.src)l.src=old.src;return l});
+  if(document.getElementById('enLines'))D.lines=rd('#enLines',D.lines);
+  if(document.getElementById('enLinesP'))D.plines=rd('#enLinesP',D.plines||[]);
 }
 function refreshHints(){
-  document.querySelectorAll('#enLines .eline').forEach((r,i)=>{const l=S.draft.lines[i];if(!l)return;const h=r.querySelector('.enHint');if(h)h.innerHTML=hintFor(l);
-    const t=r.querySelector('.enTot');if(t)t.placeholder=lineAutoTotal(l)||'Auto'});
-  const D=S.draft,el=$('#dcTot');if(el&&D.type==='OUT'){const T=dcTotals(D.lines);el.innerHTML=`${T.qty?`Total qty <b>${esc(T.qty)}</b>`:''}${T.total?` · Total <b>${esc(T.total)}</b>`:''}`;
+  [['#enLines','lines','c'],['#enLinesP','plines','p']].forEach(([sel,k,g])=>document.querySelectorAll(sel+' .eline').forEach((r,i)=>{const l=(S.draft[k]||[])[i];if(!l)return;const h=r.querySelector('.enHint');if(h)h.innerHTML=hintFor(l,g);
+    const t=r.querySelector('.enTot');if(t)t.placeholder=lineAutoTotal(l)||'Auto'}));
+  const D=S.draft,el=$('#dcTot');if(el&&D.type==='OUT'){const T=dcTotals(D.lines);el.innerHTML=`${[T.qty?`Total qty <b>${esc(T.qty)}</b>`:'',T.total?`Total <b>${esc(T.total)}</b>`:''].filter(Boolean).join(' · ')}`;
     const c=$('#dcCharges');if(c)c.placeholder=T.mt!=null&&num(D.dc.rate)!=null?trimNum(T.mt*num(D.dc.rate)):''}
 }
 function entryChanged(el){
@@ -1369,7 +1474,7 @@ document.addEventListener('input',e=>{const el=e.target;if(el.closest&&el.closes
 function rerenderEntry(){
   // keep the cursor where it was: same field id, or same column on the same goods line
   const ae=document.activeElement,ln=ae&&ae.closest&&ae.closest('.eline');
-  const key=ae&&ae.id?'#'+ae.id:ln&&ae.className?`.eline[data-i="${ln.dataset.i}"] .${String(ae.className).split(' ')[0]}`:null;
+  const key=ae&&ae.id?'#'+ae.id:ln&&ae.className?`#${ln.parentElement.id} .eline[data-i="${ln.dataset.i}"] .${String(ae.className).split(' ')[0]}`:null;
   const y=window.scrollY;S.inRender=true;
   try{render();window.scrollTo(0,y);
     if(key){const n=document.querySelector('#entryForm '+key);if(n&&n.focus){n.focus({preventScroll:true});try{if(n.setSelectionRange&&n.type==='text')n.setSelectionRange(n.value.length,n.value.length)}catch(e){}}}
@@ -1377,22 +1482,29 @@ function rerenderEntry(){
 }
 function entryClick(t){
   if(t.dataset.etype){if(t.dataset.etype==='ADJ'&&!isAdmin())return true;readForm();if(S.draft.type!==t.dataset.etype){const C=S.draft.dc;S.draft.type=t.dataset.etype;S.draft.party='';S.draft.bill='';C.address=C.mobile=C.email=C.ref='';S.entryErr=''}rerenderEntry();return true}
-  if(t.dataset.addline){readForm();S.draft.lines.push(newLine());rerenderEntry();const ins=document.querySelectorAll('#enLines .enItem');if(ins.length)ins[ins.length-1].focus();return true}
-  if(t.dataset.rmline!=null){readForm();S.draft.lines.splice(+t.dataset.rmline,1);if(!S.draft.lines.length)S.draft.lines.push(newLine());rerenderEntry();return true}
+  if(t.dataset.addline){readForm();const p=t.dataset.addline==='p',arr=p?S.draft.plines:S.draft.lines;arr.push(newLine());rerenderEntry();const ins=document.querySelectorAll((p?'#enLinesP':'#enLines')+' .enItem');if(ins.length)ins[ins.length-1].focus();return true}
+  if(t.dataset.rmline!=null){readForm();const arr=t.dataset.g==='p'?S.draft.plines:S.draft.lines;arr.splice(+t.dataset.rmline,1);if(!arr.length)arr.push(newLine());rerenderEntry();return true}
+  if(t.dataset.impinv){const f=$('#invFile');if(f){f.value='';f.click()}return true}
+  if(t.dataset.impclear){readForm();S.draft.inv=null;S.draft.lines.forEach(l=>delete l.src);rerenderEntry();return true}
   if(t.dataset.clearentry||t.dataset.canceledit){const ty=S.editId?'IN':S.draft.type;S.editId=null;S.draft=newDraft();S.draft.type=ty;S.entryErr='';rerenderEntry();return true}
   if(t.dataset.printdc){printDC(t.dataset.printdc);return true}
   if(t.dataset.quick){readForm();const tab=t.dataset.quick,f=t.dataset.qf,D=S.draft;
     if(!S.masters||!S.masters[MKIND[tab].key]){toast('The masters could not be loaded. Refresh and try again.');return true}
     // prefill the name with what was typed but is not in the master yet
-    let typed='';if(f==='party')typed=cleanName(D.party);if(f==='item'){const l=D.lines.find(l=>cleanName(l.item)&&!itemInfo(l.item));typed=l?cleanName(l.item):''}
-    if(typed&&masterNames(tab).some(n=>n.toUpperCase()===typed.toUpperCase()))typed='';
+    let typed='';if(f==='party')typed=cleanName(D.party);if(f==='item'){const l=[...D.lines,...(D.plines||[])].find(l=>cleanName(l.item)&&!itemInfo(l.item));typed=l?cleanName(l.item):'';
+      // from an imported invoice: bring its HSN and unit too
+      if(l&&l.src)typed={'Item Name':typed,HSN:l.src.hsn||'',Unit:l.unit||niceUnit(l.src.unit)}}
+    if(f==='party'&&D.inv&&tab==='mCust'&&typed&&cleanName(D.inv.consignee.name).toUpperCase()===String(typed).toUpperCase()){const c=D.inv.consignee;
+      typed={'Customer Name':typed,'Contact Person':c.person,Phone:c.contact,GSTIN:c.gstin,Address:c.address,State:c.state}}
+    const tname=typeof typed==='object'?typed[MKIND[tab].name]:typed;
+    if(tname&&masterNames(tab).some(n=>n.toUpperCase()===tname.toUpperCase()))typed='';
     S.quick={tab,field:f};masterForm(tab,null,typed);return true}
   if(t.dataset.del&&!isAdmin())return true;
   if(t.dataset.del){const id=t.dataset.del;if(S.delArm!==id){S.delArm=id;rerenderEntry();return true}deleteEntry(id);return true}
   return false;
 }
 async function saveEntry(){
-  if(S.saving)return;readForm();const D=S.draft,C=D.dc,isDC=D.type==='OUT';const day=fromIso(D.date);
+  if(S.saving)return;readForm();const D=S.draft,C=D.dc,isDC=D.type==='OUT',isMFG=D.type==='MFG';const day=fromIso(D.date);
   const fail=m=>{S.entryErr=m;rerenderEntry();const e=$('#enErr');if(e)e.scrollIntoView({block:'center'})};
   if(isNaN(day))return fail('Enter the date of the entry.');
   if(day>today())return fail('The date cannot be in the future.');
@@ -1403,31 +1515,36 @@ async function saveEntry(){
     if(!cleanName(D.party))return fail('Enter the customer name.');
     if(C.email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(C.email.trim()))return fail('The email ID does not look right.');
   }
-  const filled=D.lines.filter(l=>cleanName(l.item)||String(l.qty).trim()!=='');
+  const isFilled=l=>cleanName(l.item)||String(l.qty).trim()!=='';
+  const filled=D.lines.filter(isFilled),made=isMFG?(D.plines||[]).filter(isFilled):[];
+  if(isMFG&&!filled.length)return fail('Add the raw materials used, with their quantities.');
+  if(isMFG&&!made.length)return fail('Add the finished goods made, with their quantities.');
   if(!filled.length)return fail('Add at least one item with its quantity.');
   const lines=[];
-  for(const l of filled){const item=cleanName(l.item);const q=parseFloat(l.qty);
+  for(const [l,sign] of [...filled.map(l=>[l,isMFG?-1:1]),...made.map(l=>[l,1])]){const item=cleanName(l.item);const q=parseFloat(l.qty);
     if(!item)return fail('One line has a quantity but no item.');
     if(!isFinite(q))return fail(`Enter a quantity for ${item}.`);
     if(D.type!=='ADJ'){if(q<=0)return fail(`Quantity for ${item} must be more than zero.`);
-      const ln={item,qty:q};
+      const sp=stdProblem(item,q);if(sp)return fail(`Quantity for ${item} ${sp}. Its standard quantity is set in the Item master.`);
+      const ln={item,qty:q*sign};
       if(isDC){const tot=cleanName(l.total)||lineAutoTotal(l);ln.extra={[DCL.hsn]:cleanName(l.hsn),[DCL.pack]:cleanName(l.pack),[DCL.unit]:cleanName(l.unit),[DCL.total]:tot}}
       lines.push(ln)}
     else if(D.mode==='set'){if(q<0)return fail(`Counted stock for ${item} cannot be negative.`);const diff=Math.round((q-stockOn(item,day).qty)*1000)/1000;if(diff!==0)lines.push({item,qty:diff,counted:q})}
     else{if(q===0)return fail(`Enter a non-zero adjustment for ${item}.`);lines.push({item,qty:q})}}
   if(!lines.length)return fail('The counted stock already matches for every item, so there is nothing to save.');
   let extra;
+  if(isMFG)extra={[KIND]:MFG_KIND,[BATCH]:cleanName(D.bill)};
   if(isDC){const T=dcTotals(D.lines);const charges=String(C.charges).trim()!==''?C.charges:(T.mt!=null&&num(C.rate)!=null?trimNum(T.mt*num(C.rate)):'');
-    extra={[DCX.entity]:cleanName(C.entity),[DCX.no]:String(C.no).trim(),[DCX.address]:C.address.trim(),[DCX.mobile]:C.mobile.trim(),[DCX.email]:C.email.trim(),[DCX.ref]:C.ref.trim(),
+    extra={[DCX.entity]:cleanName(C.entity),[DCX.no]:String(C.no).trim(),[DCX.invoice]:cleanName(C.invoice),[DCX.invdate]:cleanName(C.invdate),[DCX.address]:C.address.trim(),[DCX.mobile]:C.mobile.trim(),[DCX.email]:C.email.trim(),[DCX.ref]:C.ref.trim(),
       [DCX.vehicle]:C.vehicle.trim(),[DCX.transporter]:C.transporter.trim(),[DCX.rate]:C.rate===''?'':num(C.rate),[DCX.charges]:charges===''?'':num(charges)}}
   S.saving=true;S.entryErr='';rerenderEntry();
   try{
-    const j=await api('POST',{action:'add',entry:{date:D.date,type:D.type,party:D.type==='ADJ'?'':cleanName(D.party),bill:D.type==='ADJ'?'':isDC?String(C.no).trim():D.bill,narration:D.note,lines,extra}});
+    const j=await api('POST',{action:'add',entry:{date:D.date,type:isMFG?'ADJ':D.type,party:D.type==='ADJ'||isMFG?'':cleanName(D.party),bill:D.type==='ADJ'?'':isDC?String(C.no).trim():cleanName(D.bill),narration:D.note,lines,extra}});
     if(S.editId){const old=S.editId;S.editId=null;
       try{await api('POST',{action:'delete',id:old});toast('Entry updated')}
       catch(e){toast('Saved the new version, but the old one could not be removed. Delete it from the list.')}}
     else toast(`Saved ${j.lines} line${j.lines>1?'s':''} to the Google Sheet`);
-    const keep={type:D.type,date:D.date,mode:D.mode};S.draft=Object.assign(newDraft(),keep);if(isDC)S.draft.dc.entity=C.entity;
+    const keep={type:D.type,date:isDC&&D.inv?iso(today()):D.date,mode:D.mode};S.draft=Object.assign(newDraft(),keep);if(isDC)S.draft.dc.entity=C.entity;
     S.saving=false;await loadApp();
     if(isDC&&j.id){
       // the challan details live in extra sheet columns; if they did not come back, the sheet's script is too old to store them
@@ -1439,13 +1556,15 @@ async function saveEntry(){
 function startEdit(id){
   if(!isAdmin())return;
   const rows=((S.files.App&&S.files.App.rows)||[]).filter(r=>r.id===id&&!/deleted/i.test(r.status||''));if(!rows.length){toast('That entry was not found. Refresh and try again.');return}
-  const r0=rows[0],x=r0.x||{},ty=/^in/i.test(r0.type)?'IN':/^out/i.test(r0.type)?'OUT':'ADJ',set=ty==='ADJ'&&rows.some(r=>r.counted!=null);
+  const r0=rows[0],x=r0.x||{},mfg=isMfgRows(rows),ty=/^in/i.test(r0.type)?'IN':/^out/i.test(r0.type)?'OUT':mfg?'MFG':'ADJ',set=ty==='ADJ'&&rows.some(r=>r.counted!=null);
   const d=sheetDay(r0.date),s=v=>v==null?'':String(v);
   const dc=newDc();Object.entries(DCX).forEach(([k,col])=>{dc[k]=s(x[col])});
   S.draft={type:ty,date:d!=null?iso(d):iso(today()),party:r0.party||'',bill:r0.bill||'',note:r0.narration||'',mode:set?'set':'delta',dc,
     lines:rows.map(r=>{const lx=r.x||{},l={item:r.item,qty:String(set&&r.counted!=null?r.counted:r.qty),hsn:s(lx[DCL.hsn]),pack:s(lx[DCL.pack]),unit:s(lx[DCL.unit]),total:s(lx[DCL.total])};
       if(l.total&&l.total===lineAutoTotal(l))l.total=''; // worked out, not typed: keep it automatic
       return l})};
+  if(mfg){const L=(neg)=>rows.filter(r=>(+r.qty<0)===neg).map(r=>Object.assign(newLine(),{item:r.item,qty:String(Math.abs(+r.qty))}));
+    S.draft.lines=L(true);S.draft.plines=L(false);if(!S.draft.lines.length)S.draft.lines=[newLine()];if(!S.draft.plines.length)S.draft.plines=[newLine()];S.draft.bill=s(x[BATCH]||r0.bill||'')}
   S.editId=id;S.delArm=null;S.entryErr='';closeDlg();S.tab='entry';render();window.scrollTo({top:0});
 }
 async function deleteEntry(id){
@@ -1795,5 +1914,6 @@ new MutationObserver(()=>render()).observe(document.documentElement,{attributes:
 <script src="js/docs.js"></script>
 <script src="js/challan.js"></script>
 <script src="js/combo.js"></script>
+<script src="js/invoice.js"></script>
 <!--PAGE-END-->
 </html>

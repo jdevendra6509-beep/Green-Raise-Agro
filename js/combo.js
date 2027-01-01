@@ -62,8 +62,10 @@ function close(){if(box)box.hidden=true;if(cur)cur.setAttribute('aria-expanded',
 function choose(i){
   const o=opts[i],el=cur;if(!o||!el)return;close();
   if(o.add){const b=document.createElement('button');b.dataset.quick=o.add.tab;b.dataset.qf=o.add.field;b.hidden=true;el.closest('#entryForm').appendChild(b);b.click();b.remove();return}
+  // where the cursor goes next: this line's Qty (the form may redraw on change, so find it again afterwards)
+  const ln=el.closest('.eline'),sel=ln&&el.classList.contains('enItem')?`#${ln.parentElement.id} .eline[data-i="${ln.dataset.i}"] .enQty`:null;
   el.value=o.v;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));
-  const next=el.closest('.eline')?el.closest('.eline').querySelector('.enQty'):null;if(next&&el.classList.contains('enItem')){const n=document.querySelector(`.eline[data-i="${el.closest('.eline').dataset.i}"] .enQty`);if(n)n.focus()}
+  if(sel){const n=document.querySelector(sel);if(n)n.focus()}
 }
 function move(d){if(!opts.length)return;hi=(hi+d+opts.length)%opts.length;box.querySelectorAll('.cbo').forEach(n=>{const on=+n.dataset.i===hi;n.classList.toggle('on',on);n.setAttribute('aria-selected',on);if(on)n.scrollIntoView({block:'nearest'})})}
 document.addEventListener('focusin',e=>{const el=e.target;if(el.dataset&&el.dataset.combo&&!(window.S&&S.inRender)){typed=false;open(el,true)}});

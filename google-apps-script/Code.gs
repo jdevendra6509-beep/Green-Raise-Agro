@@ -13,7 +13,7 @@ const HEAD = ['Entry ID', 'Date', 'Type', 'Item', 'Qty', 'Party', 'Bill No', 'Na
 const TYPES = { IN: 'Inward', OUT: 'Outward', ADJ: 'Adjustment' };
 // Masters: one sheet each. The first column is a hidden-from-users ID; any other column can be added by users.
 const MASTERS = {
-  Items: ['ID', 'Item Name', 'Category', 'Unit', 'Packing', 'HSN', 'GST %', 'MOQ', 'Max Stock', 'Lead Time (days)', 'Rate', 'Merge Into', 'Status', 'Notes'],
+  Items: ['ID', 'Item Name', 'Category', 'Unit', 'Packing', 'Std Qty', 'HSN', 'GST %', 'MOQ', 'Max Stock', 'Lead Time (days)', 'Rate', 'Merge Into', 'Status', 'Notes'],
   Customers: ['ID', 'Customer Name', 'Contact Person', 'Phone', 'Email', 'GSTIN', 'Address', 'City', 'Credit Days', 'Notes'],
   Vendors: ['ID', 'Vendor Name', 'Contact Person', 'Phone', 'Email', 'GSTIN', 'Address', 'City', 'Lead Time (days)', 'Notes'],
   // where goods are dispatched from; recorded on delivery challans, does not change stock

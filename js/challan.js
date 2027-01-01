@@ -12,7 +12,7 @@ function challanOf(id){
   const r0=rows[0],x=r0.x||{},g=k=>x[DCX[k]]==null?'':String(x[DCX[k]]);
   const lines=rows.map(r=>{const lx=r.x||{};return {item:r.item,qty:r.qty,hsn:lx[DCL.hsn]||'',pack:lx[DCL.pack]||'',unit:lx[DCL.unit]||'',total:lx[DCL.total]||''}});
   return {id,date:r0.date,party:r0.party,no:g('no'),entity:g('entity'),address:g('address'),mobile:g('mobile'),email:g('email'),ref:g('ref'),
-    vehicle:g('vehicle'),transporter:g('transporter'),rate:g('rate'),charges:g('charges'),note:r0.narration||'',lines};
+    vehicle:g('vehicle'),transporter:g('transporter'),invoice:g('invoice'),invdate:g('invdate'),rate:g('rate'),charges:g('charges'),note:r0.narration||'',lines};
 }
 // Header of the challan: the entity it is dispatched from (Masters → Entities). Blank address, phone, email or
 // website fall back to Settings → Company details; GSTIN never does, because each entity has its own.
@@ -42,7 +42,7 @@ function pageHTML(c,copy){
       <div class="dc-info">${co.Email?`<span>${ic(ml)} ${e(co.Email)}</span>`:''}${co.Website?`<span>${ic(wb)} ${e(co.Website)}</span>`:''}${co.GSTIN?`<span>GSTIN: ${e(co.GSTIN)}</span>`:''}</div></div>
   </header>
   <div class="dc-rule"></div>
-  <div class="dc-title"><span class="dc-no">DC No. <b>${e(c.no)}</b></span><h1>Delivery Challan</h1><span class="dc-date">Date : <b>${e(ddmmyy(c.date))}</b></span></div>
+  <div class="dc-title"><span class="dc-no">DC No. <b>${e(c.no)}</b></span><h1>Delivery Challan</h1><span class="dc-date">Date : <b>${e(ddmmyy(c.date))}</b>${c.invoice?`<small>Inv. No. ${e(c.invoice)}${c.invdate?` dt. ${e(c.invdate)}`:''}</small>`:''}</span></div>
   <div class="dc-f"><span class="k">Customer Name :</span><span class="v">${e(c.party)}</span></div>
   <div class="dc-f"><span class="k">Address</span><span class="v"><span class="col">:</span> ${e(c.address)}</span></div>
   <div class="dc-f two"><span class="k">Mobile No.</span><span class="v"><span class="col">:</span> ${e(c.mobile)}${c.ref?` &nbsp; ${e(c.ref)}`:''}</span><span class="k">Email ID :</span><span class="v">${e(c.email)}</span></div>
@@ -99,6 +99,7 @@ const st=document.createElement('style');st.textContent=`
 .dcp .dc-title h1{font:700 17px/1 Arial,Helvetica,sans-serif;margin:0;letter-spacing:.02em;color:#111}
 .dcp .dc-no{font-size:12px}.dcp .dc-no b{font-size:19px;margin-left:2mm}
 .dcp .dc-date{text-align:right;font-size:12.5px}
+.dcp .dc-date small{display:block;font-size:10px;color:#333;margin-top:1mm}
 .dcp .dc-f{display:grid;grid-template-columns:28mm 1fr;align-items:end;gap:2mm;margin:0 0 2.2mm}
 .dcp .dc-f.two{grid-template-columns:28mm 1fr auto 52mm}
 .dcp .dc-f .k{font-size:12px;white-space:nowrap}

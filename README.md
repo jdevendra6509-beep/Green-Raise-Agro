@@ -49,6 +49,25 @@ Choosing **Delivery Challan** on New Entry records goods going out and prints th
 - **Printing:** after saving, the challan opens in a preview with **Print 3 copies**: Original – Customer, Duplicate – Transporter and Triplicate – Office, one A4 page each, laid out like the printed challan pad. Any saved challan can be printed again from "Entries made here". Company name, address, phone, email and website come from Settings → Company details.
 - **Storage:** the extra details are saved in extra columns of the `Entries` tab (Entity, DC No, Customer Address, Mobile No, Email ID, Reference, Vehicle No, Transporter, Transport Rate (per MT), Transport Charges, HSN Code, Packing, Unit, Line Total). The script adds a column the first time it is needed.
 
+### Import a sales invoice into a Delivery Challan
+
+On New Entry → Delivery Challan, **Import invoice PDF** (or drop the PDF on the form) reads a Tally *Tax Invoice* PDF in the browser (`js/invoice.js`, using pdf.js from `lib/`; nothing is uploaded). It fills in:
+
+- **Entity** from the seller name (matched to Masters → Entities), **customer** from the consignee (matched to the Customer master; if not there, its address, contact and GSTIN are used and "+ New" adds it with those details), invoice no. and date, date of the challan, transporter and destination, vehicle no.
+- **Items**, matched to the Item master by name (exact, then close matches marked "check"). Under each line the invoice's own description and quantity are shown.
+- **Suggested quantity** in the item's own unit: the invoice quantity if the units agree, else its alternate quantity (e.g. "(25 Bags)"), else the invoice quantity divided by the item's packing (e.g. 8,000 kg ÷ 40 kg = 200 Bag). Change any quantity before saving.
+- A note appears if the invoice was already used on another challan, or the entity, customer or an item is not in its master.
+
+The invoice must be the PDF exported or printed from Tally (it has real text); scans and photos cannot be read.
+
+### Standard quantity (Std Qty)
+
+Items can have a **Std Qty** in the Item master (e.g. 25 for 25 kg pouches). Inward, Delivery Challan and Manufacturing quantities for that item must then be a whole multiple of it (25, 50, 75…); anything else is refused with the nearest valid quantities. Adjust stock is not checked, because counted stock can be any figure.
+
+### Manufacturing
+
+New Entry → **Manufacturing** records production in one entry: **Raw materials used** are taken out of stock and **Finished goods made** are added, with an optional batch / production no. It is saved as an Adjustment with the extra column `Entry Kind` = `Manufacturing` (used quantities negative, made quantities positive) and `Batch No`, so it is never counted as a sale or a purchase. Warehouse Managers may save manufacturing entries (the server checks that both sides are present) but still not other adjustments.
+
 ### Masters (Google Sheet)
 
 The same spreadsheet holds three masters, each in its own tab: **Items**, **Customers** and **Vendors**. They are edited on the Masters pages of the dashboard (add, edit, delete, **+ Add column**), or directly in the sheet. Every column you add, in either place, shows up automatically. The first column, `ID`, is used internally, so leave it as it is.
